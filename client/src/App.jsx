@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, getRoleHomePath, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import ProtectedRoute from './routes/ProtectedRoute';
 import DashboardLayout from './layouts/DashboardLayout';
 import LoginPage from './pages/auth/LoginPage';
@@ -16,8 +17,8 @@ function HomeRedirect() {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading WorkSphere AI...
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Loading workspace...
       </div>
     );
   }
@@ -26,41 +27,43 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/" element={<HomeRedirect />} />
-        <Route path="/login" element={<LoginPage />} />
+    <ToastProvider>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/login" element={<LoginPage />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route element={<DashboardLayout />}>
-            <Route element={<ProtectedRoute roles={['super_admin']} />}>
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/users" element={<UsersPage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route element={<DashboardLayout />}>
+              <Route element={<ProtectedRoute roles={['super_admin']} />}>
+                <Route path="/admin" element={<AdminDashboard />} />
+                <Route path="/users" element={<UsersPage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute roles={['hr_manager']} />}>
+                <Route path="/hr" element={<HrDashboard />} />
+              </Route>
+
+              <Route element={<ProtectedRoute roles={['dept_manager']} />}>
+                <Route path="/manager" element={<ManagerDashboard />} />
+              </Route>
+
+              <Route element={<ProtectedRoute roles={['employee']} />}>
+                <Route path="/employee" element={<EmployeeDashboard />} />
+              </Route>
+
+              <Route element={<ProtectedRoute roles={['super_admin', 'hr_manager', 'dept_manager']} />}>
+                <Route path="/employees" element={<EmployeesPage />} />
+              </Route>
+
+              <Route path="/departments" element={<DepartmentsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
             </Route>
-
-            <Route element={<ProtectedRoute roles={['hr_manager']} />}>
-              <Route path="/hr" element={<HrDashboard />} />
-            </Route>
-
-            <Route element={<ProtectedRoute roles={['dept_manager']} />}>
-              <Route path="/manager" element={<ManagerDashboard />} />
-            </Route>
-
-            <Route element={<ProtectedRoute roles={['employee']} />}>
-              <Route path="/employee" element={<EmployeeDashboard />} />
-            </Route>
-
-            <Route element={<ProtectedRoute roles={['super_admin', 'hr_manager', 'dept_manager']} />}>
-              <Route path="/employees" element={<EmployeesPage />} />
-            </Route>
-
-            <Route path="/departments" element={<DepartmentsPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
           </Route>
-        </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AuthProvider>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

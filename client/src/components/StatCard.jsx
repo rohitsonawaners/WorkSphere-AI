@@ -1,21 +1,14 @@
-export default function StatCard({ title, value, subtitle, accent = 'indigo' }) {
-  const accentStyles = {
-    indigo: 'bg-indigo-50 text-indigo-700 border-indigo-100',
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    amber: 'bg-amber-50 text-amber-700 border-amber-100',
-    slate: 'bg-slate-100 text-slate-700 border-slate-200',
-  };
+export default function StatCard({ label, title, value, secondaryText, subtitle }) {
+  const displayLabel = label || title;
+  const displaySecondary = secondaryText || subtitle;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-500">{title}</p>
-        <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${accentStyles[accent] || accentStyles.indigo}`}>
-          Live
-        </span>
-      </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{value ?? 0}</p>
-      {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
+    <div className="rounded-md border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
+      <p className="text-xs font-medium text-slate-500">{displayLabel}</p>
+      <p className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">{value ?? 0}</p>
+      {displaySecondary && (
+        <p className="mt-1 text-xs text-slate-500">{displaySecondary}</p>
+      )}
     </div>
   );
 }

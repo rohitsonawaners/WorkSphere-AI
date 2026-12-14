@@ -1,68 +1,140 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import StatCard from '../../components/StatCard';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import { reportService } from '../../services/reportService';
+import { extractErrorMessage, formatDate } from '../../utils/formatters';
+import Alert from '../../components/Alert';
+import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import PageHeader from '../../components/PageHeader';
+import StatCard from '../../components/StatCard';
+import Table from '../../components/Table';
 
 export default function ManagerDashboard() {
+  const navigate = useNavigate();
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    reportService
-      .getOverview()
-      .then(setOverview)
-      .catch((err) => setError(err.response?.data?.message || 'Failed to load team overview'))
-      .finally(() => setLoading(false));
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await reportService.getOverview();
+      setOverview(data);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Failed to load team overview.'));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  if (loading) return <div className="text-sm text-slate-500">Loading manager dashboard...</div>;
-  if (error) return <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">{error}</div>;
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
 
   const { stats, recentEmployees = [] } = overview || {};
 
+  const columns = [
+    {
+      key: 'name',
+      header: 'Team member',
+      render: (emp) => (
+        <div className="flex items-center gap-2.5">
+          <Avatar name={emp.name} size="sm" />
+          <div>
+            <p className="font-medium text-slate-900">{emp.name}</p>
+            <p className="text-xs text-slate-500">{emp.employeeCode}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'designation',
+      header: 'Designation',
+      render: (emp) => <span className="text-slate-600">{emp.designation}</span>,
+    },
+    {
+      key: 'department',
+      header: 'Department',
+      render: (emp) => <span className="text-slate-600">{emp.departmentId?.name || '—'}</span>,
+    },
+    {
+      key: 'joiningDate',
+      header: 'Joined',
+      render: (emp) => <span className="text-slate-500">{formatDate(emp.joiningDate)}</span>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (emp) => (
+        <Badge tone={emp.status === 'active' ? 'success' : 'warning'}>
+          {emp.status === 'on_leave' ? 'On leave' : 'Active'}
+        </Badge>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Department Manager Dashboard</h1>
-          <p className="text-sm text-slate-500">View your department team members and organizational units</p>
-        </div>
-        <Link
-          to="/employees"
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          View Team Roster
-        </Link>
+      <PageHeader
+        title="Team overview"
+        subtitle="Members reporting within your department scope."
+        action={<Button onClick={() => navigate('/employees')}>View full roster</Button>}
+      />
+
+      {error && <Alert onRetry={loadOverview}>{error}</Alert>}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard
+          label="Team members"
+          value={loading ? '—' : stats?.activeEmployees}
+          secondaryText="Assigned to your department"
+        />
+        <StatCard
+          label="Company departments"
+          value={loading ? '—' : stats?.totalDepartments}
+          secondaryText="Active organizational teams"
+        />
+        <Card className="flex flex-col justify-between">
+          <p className="text-xs font-medium text-slate-500">Attendance & leave approvals</p>
+          <p className="mt-1.5 text-sm font-medium text-slate-900">Phase 2 rollout</p>
+          <p className="mt-1 text-xs text-slate-500">
+            Daily check-in review and leave approval queue will appear here.
+          </p>
+        </Card>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard title="Team Members" value={stats?.activeEmployees} subtitle="In your department scope" accent="indigo" />
-        <StatCard title="Departments" value={stats?.totalDepartments} subtitle="Organization departments" accent="amber" />
-        <StatCard title="Phase 2–4 Modules" value="Planned" subtitle="Attendance, Leave & Tasks next" accent="slate" />
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-4 text-base font-semibold text-slate-900">Team Members</h2>
-        {recentEmployees.length === 0 ? (
-          <p className="text-sm text-slate-500">No team members linked to your department yet.</p>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {recentEmployees.map((emp) => (
-              <div key={emp._id} className="flex items-center justify-between py-3">
+      <div className="space-y-3">
+        <h2 className="text-base font-medium text-slate-900">Department roster</h2>
+        <Table
+          columns={columns}
+          data={recentEmployees}
+          loading={loading}
+          skeletonRows={4}
+          emptyState={
+            <EmptyState
+              icon={Users}
+              title="No team members assigned"
+              description="Employees assigned to your department will appear here."
+            />
+          }
+          renderMobileRow={(emp) => (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Avatar name={emp.name} size="sm" />
                 <div>
                   <p className="text-sm font-medium text-slate-900">{emp.name}</p>
-                  <p className="text-xs text-slate-500">
-                    {emp.employeeCode} • {emp.designation}
-                  </p>
+                  <p className="text-xs text-slate-500">{emp.designation}</p>
                 </div>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700">
-                  {emp.departmentId?.name || 'Department'}
-                </span>
               </div>
-            ))}
-          </div>
-        )}
+              <Badge tone="success">{emp.status}</Badge>
+            </div>
+          )}
+        />
       </div>
     </div>
   );

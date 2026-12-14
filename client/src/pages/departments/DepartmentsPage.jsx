@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Building2, Pencil, Plus, PowerOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { departmentService } from '../../services/departmentService';
 import { employeeService } from '../../services/employeeService';
+import { extractErrorMessage, extractFieldErrors } from '../../utils/formatters';
+import ActionMenu from '../../components/ActionMenu';
+import Alert from '../../components/Alert';
+import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
+import Button from '../../components/Button';
+import ConfirmModal from '../../components/ConfirmModal';
+import EmptyState from '../../components/EmptyState';
+import Input from '../../components/Input';
+import Modal from '../../components/Modal';
+import PageHeader from '../../components/PageHeader';
+import Select from '../../components/Select';
+import Table from '../../components/Table';
 
 export default function DepartmentsPage() {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const canManage = ['super_admin', 'hr_manager'].includes(user?.role);
 
   const [departments, setDepartments] = useState([]);
@@ -19,6 +35,10 @@ export default function DepartmentsPage() {
   const [managerId, setManagerId] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const [deactivateTarget, setDeactivateTarget] = useState(null);
+  const [deactivating, setDeactivating] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -32,7 +52,7 @@ export default function DepartmentsPage() {
         setEmployees(empRes.employees || []);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load departments');
+      setError(extractErrorMessage(err, 'Failed to load departments.'));
     } finally {
       setLoading(false);
     }
@@ -48,6 +68,7 @@ export default function DepartmentsPage() {
     setDescription('');
     setManagerId('');
     setFormError('');
+    setFieldErrors({});
     setModalOpen(true);
   };
 
@@ -57,13 +78,19 @@ export default function DepartmentsPage() {
     setDescription(dept.description || '');
     setManagerId(dept.managerId?._id || '');
     setFormError('');
+    setFieldErrors({});
     setModalOpen(true);
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (!name.trim()) {
+      setFieldErrors({ name: 'Department name is required.' });
+      return;
+    }
     setSaving(true);
     setFormError('');
+    setFieldErrors({});
     try {
       const payload = {
         name,
@@ -72,156 +99,239 @@ export default function DepartmentsPage() {
       };
       if (editingId) {
         await departmentService.update(editingId, payload);
+        showToast('Department updated.');
       } else {
         await departmentService.create(payload);
+        showToast('Department created.');
       }
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setFormError(err.response?.data?.message || 'Failed to save department');
+      setFieldErrors(extractFieldErrors(err));
+      setFormError(extractErrorMessage(err, 'Failed to save department.'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeactivate = async (dept) => {
-    if (!window.confirm(`Deactivate department "${dept.name}"?`)) return;
+  const confirmDeactivate = async () => {
+    if (!deactivateTarget) return;
+    setDeactivating(true);
     try {
-      await departmentService.remove(dept._id);
+      await departmentService.remove(deactivateTarget._id);
+      showToast(`${deactivateTarget.name} deactivated.`);
+      setDeactivateTarget(null);
       await loadData();
     } catch (err) {
-      setError(err.response?.data?.message || 'Cannot deactivate department');
+      setError(extractErrorMessage(err, 'Cannot deactivate department.'));
+      setDeactivateTarget(null);
+    } finally {
+      setDeactivating(false);
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+  const columns = [
+    {
+      key: 'name',
+      header: 'Department',
+      render: (dept) => (
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Departments</h1>
-          <p className="text-sm text-slate-500">Organizational units, headcount, and manager assignments</p>
+          <p className="font-medium text-slate-900">{dept.name}</p>
+          <p className="text-xs text-slate-500">{dept.description || 'No description added'}</p>
         </div>
-        {canManage && (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            + New Department
-          </button>
-        )}
-      </div>
+      ),
+    },
+    {
+      key: 'manager',
+      header: 'Department lead',
+      render: (dept) =>
+        dept.managerId ? (
+          <div className="flex items-center gap-2">
+            <Avatar name={dept.managerId.name} size="sm" />
+            <div>
+              <p className="text-sm text-slate-800">{dept.managerId.name}</p>
+              <p className="text-xs text-slate-500">{dept.managerId.employeeCode}</p>
+            </div>
+          </div>
+        ) : (
+          <span className="text-xs text-slate-400">Unassigned</span>
+        ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (dept) => (
+        <Badge tone={dept.isActive !== false ? 'success' : 'neutral'}>
+          {dept.isActive !== false ? 'Active' : 'Inactive'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'employeeCount',
+      header: 'Headcount',
+      align: 'right',
+      render: (dept) => <span className="font-medium text-slate-700">{dept.employeeCount || 0}</span>,
+    },
+    ...(canManage
+      ? [
+          {
+            key: 'actions',
+            header: '',
+            align: 'right',
+            render: (dept) => (
+              <ActionMenu
+                label={`Actions for ${dept.name}`}
+                items={[
+                  { label: 'Edit department', icon: Pencil, onClick: () => openEdit(dept) },
+                  {
+                    label: 'Deactivate',
+                    icon: PowerOff,
+                    danger: true,
+                    onClick: () => setDeactivateTarget(dept),
+                  },
+                ]}
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
 
-      {error && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Departments"
+        subtitle="Organizational teams, reporting managers and staff headcount."
+        action={
+          canManage && (
+            <Button icon={Plus} onClick={openCreate}>
+              New department
+            </Button>
+          )
+        }
+      />
 
-      {loading ? (
-        <div className="text-sm text-slate-500">Loading departments...</div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {departments.map((dept) => (
-            <div key={dept._id} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      {error && <Alert onRetry={loadData}>{error}</Alert>}
+
+      <Table
+        columns={columns}
+        data={departments}
+        loading={loading}
+        skeletonRows={4}
+        emptyState={
+          <EmptyState
+            icon={Building2}
+            title="No departments yet"
+            description="Create teams such as Engineering, Accounts or Sales to organize staff."
+            actionLabel={canManage ? 'New department' : undefined}
+            onAction={canManage ? openCreate : undefined}
+          />
+        }
+        renderMobileRow={(dept) => (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-lg font-semibold text-slate-900">{dept.name}</h2>
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                    {dept.employeeCount || 0} staff
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-slate-600">{dept.description || 'No description provided.'}</p>
-                <p className="mt-4 text-xs text-slate-500">
-                  Manager:{' '}
-                  <span className="font-medium text-slate-800">
-                    {dept.managerId ? `${dept.managerId.name} (${dept.managerId.employeeCode})` : 'Unassigned'}
-                  </span>
-                </p>
+                <p className="font-medium text-slate-900">{dept.name}</p>
+                <p className="text-xs text-slate-500">{dept.description || 'No description'}</p>
               </div>
-
               {canManage && (
-                <div className="mt-4 flex justify-end gap-3 border-t border-slate-100 pt-3">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(dept)}
-                    className="text-xs font-semibold text-indigo-600 hover:underline"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeactivate(dept)}
-                    className="text-xs font-semibold text-rose-600 hover:underline"
-                  >
-                    Deactivate
-                  </button>
-                </div>
+                <ActionMenu
+                  label={`Actions for ${dept.name}`}
+                  items={[
+                    { label: 'Edit department', icon: Pencil, onClick: () => openEdit(dept) },
+                    {
+                      label: 'Deactivate',
+                      icon: PowerOff,
+                      danger: true,
+                      onClick: () => setDeactivateTarget(dept),
+                    },
+                  ]}
+                />
               )}
             </div>
-          ))}
-        </div>
-      )}
-
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-bold text-slate-900">
-              {editingId ? 'Edit Department' : 'Create Department'}
-            </h2>
-            {formError && (
-              <div className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{formError}</div>
-            )}
-            <form onSubmit={handleSave} className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Department Name</label>
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Description</label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Department Manager</label>
-                <select
-                  value={managerId}
-                  onChange={(e) => setManagerId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                >
-                  <option value="">Unassigned</option>
-                  {employees.map((emp) => (
-                    <option key={emp._id} value={emp._id}>
-                      {emp.name} ({emp.employeeCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-                >
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            </form>
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Lead: {dept.managerId ? dept.managerId.name : 'Unassigned'}</span>
+              <span className="font-medium text-slate-700">{dept.employeeCount || 0} staff</span>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      />
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? 'Edit department' : 'Create department'}
+        subtitle="Set department details and assign a reporting manager."
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" form="department-form" loading={saving}>
+              {saving ? 'Saving...' : 'Save department'}
+            </Button>
+          </>
+        }
+      >
+        <form id="department-form" onSubmit={handleSave} noValidate className="space-y-4">
+          {formError && <Alert>{formError}</Alert>}
+
+          <Input
+            label="Department name"
+            required
+            value={name}
+            error={fieldErrors.name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (fieldErrors.name) setFieldErrors({});
+            }}
+            placeholder="Accounts"
+          />
+
+          <div className="space-y-1.5">
+            <label htmlFor="dept-description" className="block text-[13px] font-medium text-slate-700">
+              Description
+            </label>
+            <textarea
+              id="dept-description"
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Payroll, invoicing and vendor compliance"
+              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            />
+          </div>
+
+          <Select
+            label="Department manager"
+            value={managerId}
+            onChange={(e) => setManagerId(e.target.value)}
+            helperText="Optional. You can assign a manager later."
+          >
+            <option value="">Unassigned</option>
+            {employees.map((emp) => (
+              <option key={emp._id} value={emp._id}>
+                {emp.name} ({emp.employeeCode})
+              </option>
+            ))}
+          </Select>
+        </form>
+      </Modal>
+
+      <ConfirmModal
+        open={Boolean(deactivateTarget)}
+        onClose={() => setDeactivateTarget(null)}
+        onConfirm={confirmDeactivate}
+        loading={deactivating}
+        title="Deactivate department"
+        message={
+          deactivateTarget
+            ? `Deactivate "${deactivateTarget.name}"? Active employees must be reassigned before deactivating.`
+            : ''
+        }
+        confirmLabel="Deactivate"
+      />
     </div>
   );
 }

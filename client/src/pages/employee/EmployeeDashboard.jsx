@@ -1,72 +1,110 @@
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { CalendarClock, FileText, MapPin } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { formatDate } from '../../utils/formatters';
+import Badge from '../../components/Badge';
+import Button from '../../components/Button';
+import Card, { CardHeader } from '../../components/Card';
+import PageHeader from '../../components/PageHeader';
+import StatCard from '../../components/StatCard';
 
 export default function EmployeeDashboard() {
   const { user, employee } = useAuth();
+  const navigate = useNavigate();
+
+  const statusTone =
+    employee?.status === 'active'
+      ? 'success'
+      : employee?.status === 'exited'
+        ? 'danger'
+        : 'warning';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Employee Workspace</h1>
-          <p className="text-sm text-slate-500">Your personal employment summary and self-service profile</p>
-        </div>
-        <Link
-          to="/profile"
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-        >
-          Update Contact & Password
-        </Link>
+      <PageHeader
+        title="My workspace"
+        subtitle="Your employment record, contact details and upcoming self-service tools."
+        action={<Button onClick={() => navigate('/profile')}>Update profile</Button>}
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard
+          label="Employee ID"
+          value={employee?.employeeCode || 'Unlinked'}
+          secondaryText={user?.email}
+        />
+        <StatCard
+          label="Department"
+          value={employee?.departmentId?.name || 'Unassigned'}
+          secondaryText={employee?.designation || 'Staff member'}
+        />
+        <StatCard
+          label="Joined on"
+          value={employee?.joiningDate ? formatDate(employee.joiningDate) : '—'}
+          secondaryText="Standard shift: 9:30 AM – 6:30 PM"
+        />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-400">Employee Code</p>
-          <p className="mt-2 text-xl font-bold text-slate-900">
-            {employee?.employeeCode || 'Not Linked'}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">{user?.email}</p>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card padding="p-0" className="lg:col-span-2">
+          <CardHeader
+            title="Employment summary"
+            action={
+              <Badge tone={statusTone}>
+                {employee?.status === 'on_leave'
+                  ? 'On leave'
+                  : employee?.status === 'exited'
+                    ? 'Exited'
+                    : 'Active'}
+              </Badge>
+            }
+          />
+          <dl className="divide-y divide-slate-100 px-5 text-sm">
+            <div className="flex justify-between py-3">
+              <dt className="text-slate-500">Full name</dt>
+              <dd className="font-medium text-slate-900">{user?.name}</dd>
+            </div>
+            <div className="flex justify-between py-3">
+              <dt className="text-slate-500">Work email</dt>
+              <dd className="text-slate-900">{user?.email}</dd>
+            </div>
+            <div className="flex justify-between py-3">
+              <dt className="text-slate-500">Phone</dt>
+              <dd className="text-slate-900">{employee?.phone || 'Not added'}</dd>
+            </div>
+            <div className="flex justify-between py-3">
+              <dt className="text-slate-500">Address</dt>
+              <dd className="text-right text-slate-900">{employee?.address || 'Not added'}</dd>
+            </div>
+          </dl>
+        </Card>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-400">Department</p>
-          <p className="mt-2 text-xl font-bold text-slate-900">
-            {employee?.departmentId?.name || 'Unassigned'}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">{employee?.designation || 'Staff Member'}</p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-400">Status</p>
-          <p className="mt-2 text-xl font-bold capitalize text-emerald-700">
-            {employee?.status || 'active'}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Joined:{' '}
-            {employee?.joiningDate
-              ? new Date(employee.joiningDate).toLocaleDateString()
-              : '—'}
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Upcoming HR Self-Service Modules</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Phase 1 authentication and employee records are live. Upcoming phases will unlock:
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {['Attendance Check-In/Out', 'Leave Requests & Balances', 'PDF Payslips', 'AI HR Assistant'].map(
-            (mod) => (
-              <div
-                key={mod}
-                className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600"
-              >
-                {mod}
+        <Card padding="p-0">
+          <CardHeader title="Self-service roadmap" subtitle="Rolling out next" />
+          <ul className="divide-y divide-slate-100 px-5 py-2 text-sm">
+            <li className="flex items-start gap-3 py-3">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div>
+                <p className="font-medium text-slate-800">GPS & face attendance</p>
+                <p className="text-xs text-slate-500">Check in from office or approved site.</p>
               </div>
-            )
-          )}
-        </div>
+            </li>
+            <li className="flex items-start gap-3 py-3">
+              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div>
+                <p className="font-medium text-slate-800">Leave applications</p>
+                <p className="text-xs text-slate-500">Check balances and apply for time off.</p>
+              </div>
+            </li>
+            <li className="flex items-start gap-3 py-3">
+              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div>
+                <p className="font-medium text-slate-800">Monthly payslips</p>
+                <p className="text-xs text-slate-500">Download verified PDF salary slips.</p>
+              </div>
+            </li>
+          </ul>
+        </Card>
       </div>
     </div>
   );

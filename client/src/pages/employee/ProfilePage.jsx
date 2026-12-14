@@ -1,21 +1,31 @@
 import { useEffect, useState } from 'react';
 import { formatRoleLabel, useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { authService } from '../../services/authService';
 import { employeeService } from '../../services/employeeService';
+import { extractErrorMessage, extractFieldErrors, formatDate } from '../../utils/formatters';
+import Alert from '../../components/Alert';
+import Avatar from '../../components/Avatar';
+import Badge from '../../components/Badge';
+import Button from '../../components/Button';
+import Card, { CardHeader } from '../../components/Card';
+import Input from '../../components/Input';
+import PageHeader from '../../components/PageHeader';
 
 export default function ProfilePage() {
   const { user, employee, refreshProfile } = useAuth();
+  const { showToast } = useToast();
 
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [contactMsg, setContactMsg] = useState('');
   const [contactErr, setContactErr] = useState('');
+  const [contactFields, setContactFields] = useState({});
   const [savingContact, setSavingContact] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [pwMsg, setPwMsg] = useState('');
   const [pwErr, setPwErr] = useState('');
+  const [pwFields, setPwFields] = useState({});
   const [savingPw, setSavingPw] = useState(false);
 
   useEffect(() => {
@@ -27,14 +37,15 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!employee?._id) return;
     setSavingContact(true);
-    setContactMsg('');
     setContactErr('');
+    setContactFields({});
     try {
       await employeeService.update(employee._id, { phone, address });
       await refreshProfile();
-      setContactMsg('Contact details updated.');
+      showToast('Contact details updated.');
     } catch (err) {
-      setContactErr(err.response?.data?.message || 'Failed to update profile');
+      setContactFields(extractFieldErrors(err));
+      setContactErr(extractErrorMessage(err, 'Failed to update contact details.'));
     } finally {
       setSavingContact(false);
     }
@@ -42,16 +53,25 @@ export default function ProfilePage() {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
+    const errs = {};
+    if (!currentPassword) errs.currentPassword = 'Current password is required.';
+    if (newPassword.length < 8) errs.newPassword = 'New password must be at least 8 characters.';
+    if (Object.keys(errs).length > 0) {
+      setPwFields(errs);
+      return;
+    }
+
     setSavingPw(true);
-    setPwMsg('');
     setPwErr('');
+    setPwFields({});
     try {
       const res = await authService.changePassword({ currentPassword, newPassword });
-      setPwMsg(res.message);
+      showToast(res.message || 'Password updated.');
       setCurrentPassword('');
       setNewPassword('');
     } catch (err) {
-      setPwErr(err.response?.data?.message || 'Password update failed');
+      setPwFields(extractFieldErrors(err));
+      setPwErr(extractErrorMessage(err, 'Password update failed.'));
     } finally {
       setSavingPw(false);
     }
@@ -59,114 +79,133 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Profile & Security</h1>
-        <p className="text-sm text-slate-500">Account details, contact info, and password management</p>
-      </div>
+      <PageHeader
+        title="Profile & security"
+        subtitle="Manage your personal contact information and account password."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">Account & Employment Info</h2>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between border-b border-slate-100 pb-2">
-              <dt className="text-slate-500">Name</dt>
-              <dd className="font-medium text-slate-900">{user?.name}</dd>
+      <div className="grid gap-6 lg:grid-cols-5">
+        <Card padding="p-0" className="lg:col-span-3">
+          <CardHeader
+            title="Account & employment details"
+            action={
+              <Badge tone={user?.isActive === false ? 'danger' : 'success'}>
+                {user?.isActive === false ? 'Inactive' : 'Active'}
+              </Badge>
+            }
+          />
+          <div className="p-5">
+            <div className="mb-5 flex items-center gap-3">
+              <Avatar name={user?.name} size="lg" />
+              <div>
+                <p className="text-base font-semibold text-slate-900">{user?.name}</p>
+                <p className="text-xs text-slate-500">
+                  {formatRoleLabel(user?.role)} · {user?.email}
+                </p>
+              </div>
             </div>
-            <div className="flex justify-between border-b border-slate-100 pb-2">
-              <dt className="text-slate-500">Email</dt>
-              <dd className="font-medium text-slate-900">{user?.email}</dd>
-            </div>
-            <div className="flex justify-between border-b border-slate-100 pb-2">
-              <dt className="text-slate-500">Role</dt>
-              <dd className="font-medium text-indigo-700">{formatRoleLabel(user?.role)}</dd>
-            </div>
-            {employee && (
-              <>
-                <div className="flex justify-between border-b border-slate-100 pb-2">
-                  <dt className="text-slate-500">Employee Code</dt>
-                  <dd className="font-mono font-medium text-slate-900">{employee.employeeCode}</dd>
+
+            {employee ? (
+              <dl className="divide-y divide-slate-100 border-t border-slate-100 text-sm">
+                <div className="flex justify-between py-2.5">
+                  <dt className="text-slate-500">Employee code</dt>
+                  <dd className="font-mono text-xs font-medium text-slate-900">
+                    {employee.employeeCode}
+                  </dd>
                 </div>
-                <div className="flex justify-between border-b border-slate-100 pb-2">
+                <div className="flex justify-between py-2.5">
                   <dt className="text-slate-500">Department</dt>
-                  <dd className="font-medium text-slate-900">{employee.departmentId?.name || '—'}</dd>
+                  <dd className="font-medium text-slate-900">
+                    {employee.departmentId?.name || '—'}
+                  </dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between py-2.5">
                   <dt className="text-slate-500">Designation</dt>
                   <dd className="font-medium text-slate-900">{employee.designation}</dd>
                 </div>
-              </>
+                <div className="flex justify-between py-2.5">
+                  <dt className="text-slate-500">Joined</dt>
+                  <dd className="text-slate-700">{formatDate(employee.joiningDate)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+                This login account is not linked to an employee directory profile.
+              </p>
             )}
-          </dl>
 
-          {employee && (
-            <form onSubmit={handleSaveContact} className="mt-6 space-y-3 border-t border-slate-200 pt-5">
-              <h3 className="text-sm font-semibold text-slate-800">Update Contact Details</h3>
-              {contactMsg && <div className="rounded bg-emerald-50 p-2 text-xs text-emerald-700">{contactMsg}</div>}
-              {contactErr && <div className="rounded bg-rose-50 p-2 text-xs text-rose-700">{contactErr}</div>}
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Phone</label>
-                <input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Address</label>
-                <input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={savingContact}
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            {employee && (
+              <form
+                onSubmit={handleSaveContact}
+                noValidate
+                className="mt-5 space-y-4 border-t border-slate-200 pt-5"
               >
-                {savingContact ? 'Saving...' : 'Save Contact'}
-              </button>
-            </form>
-          )}
-        </div>
+                <h3 className="text-sm font-medium text-slate-900">Contact details</h3>
+                {contactErr && <Alert>{contactErr}</Alert>}
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">Change Password</h2>
-          <p className="mt-1 text-xs text-slate-500">Keep your WorkSphere AI account secure.</p>
-          {pwMsg && <div className="mt-3 rounded bg-emerald-50 p-2.5 text-xs text-emerald-700">{pwMsg}</div>}
-          {pwErr && <div className="mt-3 rounded bg-rose-50 p-2.5 text-xs text-rose-700">{pwErr}</div>}
-          <form onSubmit={handleChangePassword} className="mt-4 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Current Password</label>
-              <input
-                type="password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">New Password</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={savingPw}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {savingPw ? 'Updating...' : 'Update Password'}
-            </button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="Phone number"
+                    value={phone}
+                    error={contactFields.phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98201 45678"
+                  />
+                  <Input
+                    label="Address"
+                    value={address}
+                    error={contactFields.address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Flat 402, Baner Road, Pune"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <Button type="submit" loading={savingContact}>
+                    {savingContact ? 'Saving...' : 'Save contact'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </Card>
+
+        <Card padding="p-0" className="lg:col-span-2">
+          <CardHeader title="Change password" subtitle="Use at least 8 characters." />
+          <form onSubmit={handleChangePassword} noValidate className="space-y-4 p-5">
+            {pwErr && <Alert>{pwErr}</Alert>}
+
+            <Input
+              label="Current password"
+              type="password"
+              required
+              value={currentPassword}
+              error={pwFields.currentPassword}
+              onChange={(e) => {
+                setCurrentPassword(e.target.value);
+                if (pwFields.currentPassword) setPwFields((p) => ({ ...p, currentPassword: '' }));
+              }}
+            />
+
+            <Input
+              label="New password"
+              type="password"
+              required
+              minLength={8}
+              helperText="Avoid reusing passwords from other services."
+              value={newPassword}
+              error={pwFields.newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                if (pwFields.newPassword) setPwFields((p) => ({ ...p, newPassword: '' }));
+              }}
+            />
+
+            <Button type="submit" variant="secondary" loading={savingPw} className="w-full">
+              {savingPw ? 'Updating...' : 'Update password'}
+            </Button>
           </form>
-        </div>
+        </Card>
       </div>
     </div>
   );
