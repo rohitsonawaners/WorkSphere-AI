@@ -1,0 +1,89 @@
+# WorkSphere AI – Phase Plan (Team Collaboration)
+
+Team assumption: 4 developers. Roles ko apne hisaab se rename/adjust kar lo.
+
+| Code | Track | Focus |
+|------|-------|-------|
+| **A** | Backend Lead | Auth, security, payroll, DB design |
+| **B** | Backend | Attendance, leave, recruitment, reports |
+| **C** | Frontend Lead | Layouts, routing, dashboards, charts |
+| **D** | Frontend + AI | Forms, module UIs, AI service & chat UI |
+
+Rule: har phase ke andar backend aur frontend **parallel** chalte hain. Frontend dev API contract (docs/API.md) dekh ke mock data se kaam shuru kar sakta hai.
+
+---
+## Phase 0 – Setup & Design (Week 1-2)  ✅ skeleton ready
+- [x] Project skeleton, Git, branch strategy
+- [ ] SRS, ER diagram, DFD, use-case diagram (**all**, A lead)
+- [ ] Figma screens – login, dashboards (**C, D**)
+- [x] API contract draft docs/API.md (**A, B**)
+- [ ] MongoDB Atlas cluster + shared .env process (**A**)
+
+## Phase 1 – Auth & Core Employee (Week 3-6) ✅ implemented
+Branch: `feature/p1-*`
+| Task | Owner | Status |
+|------|-------|--------|
+| Login, JWT, password hash, seed Super Admin, password reset | A | Done |
+| User management API + RBAC | A | Done |
+| Employee CRUD + Department CRUD APIs | B | Done |
+| Login page, protected routes, role-based layouts/sidebar | C | Done |
+| Employee list/form pages, Department pages | D | Done |
+| Admin dashboard (basic counts) | C | Done |
+**Done when:** 4 roles login kar ke apne-apne dashboard dekh sakte hain.
+
+## Phase 2 – HR Operations (Week 7-10)
+Branch: `feature/p2-*`
+| Task | Owner |
+|------|-------|
+| Attendance model + check-in/out APIs (unique employeeId+date) | B |
+| Leave types, apply, approve/reject, balances APIs | B |
+| Notifications service (in-app + Nodemailer) | A |
+| Attendance UI, calendar/history | D |
+| Leave apply/approve UI, balance cards | D |
+| Notification bell + dropdown | C |
+
+## Phase 3 – Payroll & Recruitment (Week 11-14)
+Branch: `feature/p3-*`
+| Task | Owner |
+|------|-------|
+| Salary structure, payroll run, calculation (paise integers) + unit tests | A |
+| Payslip PDF generation | A |
+| Jobs, applications, resume upload (Cloudinary), hiring stages APIs | B |
+| Payroll UI + payslip download | C |
+| Job postings, candidate pipeline (kanban) UI | D |
+
+## Phase 4 – Performance, Tasks & Reports (Week 15-18)
+Branch: `feature/p4-*`
+| Task | Owner |
+|------|-------|
+| Performance goals/reviews APIs | B |
+| Task management APIs | B |
+| Reports/analytics aggregation APIs (`/api/reports/overview`) | A |
+| Performance + Task UI | D |
+| Dashboards with Recharts, report export | C |
+
+## Phase 5 – AI Features (Week 19-22)
+Branch: `feature/p5-*`
+| Task | Owner |
+|------|-------|
+| aiService (backend-only key, minimized permission-checked context, output validation) | A |
+| HR chatbot API (own data only) + conversations collection | D |
+| Resume analysis API (evidence + rationale, human decision) | B |
+| Chat widget UI, resume match UI | D |
+| AI report summary + performance feedback draft UI (review before export) | C |
+**Rule:** AI kabhi candidate reject / promotion decide nahi karega.
+
+## Phase 6 – Testing, Security, Deploy, Report (Week 23-26)
+Branch: `release/*`
+| Task | Owner |
+|------|-------|
+| Jest/Supertest API tests, IDOR & permission tests | A, B |
+| React Testing Library + E2E | C, D |
+| Security review (rate limit, upload validation, CORS) | A |
+| Deploy: Render/Railway, Netlify/Vercel, Atlas | A |
+| Screenshots, MCA report, PPT | **all** |
+
+---
+## Dependencies (kaun kiska wait karega)
+Phase 1 (Auth) -> baaki sab phases. Isliye Phase 1 ka auth + employee API sabse pehle merge karo.
+Phase 2,3 parallel chal sakte hain Phase 1 ke baad. Phase 5 Phase 2-4 ke data par depend karta hai.

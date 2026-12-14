@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build & test outputs
+dist/
+build/
+coverage/
+*.log
+npm-debug.log*
+
+# Runtime uploads
+server/uploads/*
+!server/uploads/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,15 @@
+{
+  "name": "worksphere-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WorkSphere AI - Smart Employee & Human Resource Management System (MERN + AI)",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build",
+    "install:all": "npm --prefix server install && npm --prefix client install"
+  }
+}
