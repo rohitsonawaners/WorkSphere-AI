@@ -90,9 +90,106 @@ const updateEmployeeSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+const ATTENDANCE_STATUSES = ['present', 'late', 'half_day', 'absent', 'on_leave'];
+const LEAVE_TYPES = ['casual', 'sick', 'earned', 'unpaid'];
+
+const locationSchema = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    label: z.string().trim().max(120).optional().default(''),
+  })
+  .nullable()
+  .optional();
+
+const checkInSchema = z.object({
+  location: locationSchema,
+  notes: z.string().trim().max(250).optional().default(''),
+  verificationMethod: z.enum(['web', 'gps', 'face']).optional().default('web'),
+});
+
+const checkOutSchema = z.object({
+  location: locationSchema,
+  notes: z.string().trim().max(250).optional(),
+});
+
+const attendanceExceptionSchema = z.object({
+  status: z.enum(ATTENDANCE_STATUSES).optional(),
+  exceptionNote: z.string().trim().min(3, 'Exception note is required').max(300),
+  workMinutes: z.number().int().min(0).max(1440).optional(),
+});
+
+const createLeaveSchema = z.object({
+  leaveType: z.enum(LEAVE_TYPES),
+  fromDate: z.coerce.date(),
+  toDate: z.coerce.date(),
+  reason: z.string().trim().min(5, 'Please provide a brief reason (at least 5 characters)').max(400),
+});
+
+const reviewLeaveSchema = z.object({
+  action: z.enum(['approve', 'reject']),
+  rejectionReason: z.string().trim().max(300).optional().default(''),
+});
+
+const REVIEW_LEAVE_ACTIONS = ['approve', 'reject'];
+const APPLICATION_STAGES = ['applied', 'screening', 'interview', 'offer', 'hired', 'rejected'];
+const JOB_STATUSES = ['open', 'closed', 'draft'];
+const EMPLOYMENT_TYPES = ['full_time', 'part_time', 'internship', 'contract'];
+
+const salaryStructureSchema = z.object({
+  basicPaise: z.number().int('Basic salary must be integer paise').min(0),
+  hraPaise: z.number().int().min(0).optional().default(0),
+  conveyancePaise: z.number().int().min(0).optional().default(0),
+  specialAllowancePaise: z.number().int().min(0).optional().default(0),
+  pfDeductionPaise: z.number().int().min(0).optional().default(0),
+  professionalTaxPaise: z.number().int().min(0).optional().default(0),
+  otherDeductionsPaise: z.number().int().min(0).optional().default(0),
+});
+
+const generatePayrollSchema = z.object({
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Period must be YYYY-MM'),
+  employeeId: objectIdSchema.optional(),
+});
+
+const updatePayrollStatusSchema = z.object({
+  status: z.enum(['processed', 'paid']),
+});
+
+const createJobSchema = z.object({
+  title: z.string().trim().min(2, 'Job title is required').max(120),
+  description: z.string().trim().min(10, 'Job description must be at least 10 characters'),
+  requiredSkills: z.array(z.string().trim().min(1)).optional().default([]),
+  departmentId: objectIdSchema,
+  location: z.string().trim().max(100).optional().default('Mumbai / Hybrid'),
+  employmentType: z.enum(EMPLOYMENT_TYPES).optional().default('full_time'),
+  openings: z.number().int().min(1).max(100).optional().default(1),
+  status: z.enum(JOB_STATUSES).optional().default('open'),
+});
+
+const updateJobSchema = createJobSchema.partial();
+
+const applyJobSchema = z.object({
+  jobId: objectIdSchema,
+  candidateName: z.string().trim().min(2, 'Candidate name is required').max(120),
+  candidateEmail: z.string().trim().email('Valid email is required').toLowerCase(),
+  phone: z.string().trim().max(30).optional().default(''),
+  coverNote: z.string().trim().max(1000).optional().default(''),
+});
+
+const updateStageSchema = z.object({
+  stage: z.enum(APPLICATION_STAGES),
+  notes: z.string().trim().max(500).optional(),
+});
+
 module.exports = {
   ROLES,
   EMPLOYEE_STATUSES,
+  ATTENDANCE_STATUSES,
+  LEAVE_TYPES,
+  REVIEW_LEAVE_ACTIONS,
+  APPLICATION_STAGES,
+  JOB_STATUSES,
+  EMPLOYMENT_TYPES,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -103,4 +200,16 @@ module.exports = {
   updateDepartmentSchema,
   createEmployeeSchema,
   updateEmployeeSchema,
+  checkInSchema,
+  checkOutSchema,
+  attendanceExceptionSchema,
+  createLeaveSchema,
+  reviewLeaveSchema,
+  salaryStructureSchema,
+  generatePayrollSchema,
+  updatePayrollStatusSchema,
+  createJobSchema,
+  updateJobSchema,
+  applyJobSchema,
+  updateStageSchema,
 };

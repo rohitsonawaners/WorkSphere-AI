@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Users } from 'lucide-react';
 import { reportService } from '../../services/reportService';
 import { extractErrorMessage, formatDate } from '../../utils/formatters';
@@ -101,10 +101,11 @@ export default function ManagerDashboard() {
         />
         <Card className="flex flex-col justify-between">
           <p className="text-xs font-medium text-slate-500">Attendance & leave approvals</p>
-          <p className="mt-1.5 text-sm font-medium text-slate-900">Phase 2 rollout</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Daily check-in review and leave approval queue will appear here.
-          </p>
+          <p className="mt-1.5 text-sm font-medium text-slate-900">Active operations</p>
+          <div className="mt-2 flex items-center gap-3 text-xs font-medium text-blue-600">
+            <Link to="/attendance" className="hover:underline">Review attendance</Link>
+            <Link to="/leaves" className="hover:underline">Approve leaves</Link>
+          </div>
         </Card>
       </div>
 

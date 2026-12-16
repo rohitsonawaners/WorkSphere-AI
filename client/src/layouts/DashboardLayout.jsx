@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Briefcase,
   Building2,
-  CalendarClock,
+  CalendarCheck,
   ChevronDown,
   ChevronRight,
+  Clock,
   FileBarChart2,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
-  MapPin,
   Menu,
   Shield,
   UserCog,
@@ -17,6 +19,7 @@ import {
 } from 'lucide-react';
 import { formatRoleLabel, getRoleHomePath, useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
+import NotificationBell from '../components/NotificationBell';
 import logoImg from '../assets/worksphere-logo.jpg';
 
 function getBreadcrumbs(pathname) {
@@ -25,8 +28,12 @@ function getBreadcrumbs(pathname) {
     '/hr': ['Overview', 'HR Dashboard'],
     '/manager': ['Overview', 'Team Dashboard'],
     '/employee': ['Overview', 'My Workspace'],
+    '/attendance': ['Operations', 'Attendance'],
+    '/leaves': ['Operations', 'Leave'],
+    '/payroll': ['Operations', 'Payroll'],
     '/employees': ['People', 'Employees'],
     '/departments': ['People', 'Departments'],
+    '/recruitment': ['People', 'Recruitment'],
     '/users': ['Settings', 'Users & Roles'],
     '/profile': ['Settings', 'Profile'],
   };
@@ -85,10 +92,19 @@ export default function DashboardLayout() {
       items: [{ to: homePath, label: 'Dashboard', icon: LayoutDashboard, end: true, show: true }],
     },
     {
+      heading: 'Operations',
+      items: [
+        { to: '/attendance', label: 'Attendance', icon: Clock, show: true },
+        { to: '/leaves', label: 'Leave', icon: CalendarCheck, show: true },
+        { to: '/payroll', label: 'Payroll', icon: IndianRupee, show: true },
+      ],
+    },
+    {
       heading: 'People',
       items: [
         { to: '/employees', label: 'Employees', icon: Users, show: canManagePeople },
         { to: '/departments', label: 'Departments', icon: Building2, show: true },
+        { to: '/recruitment', label: 'Recruitment', icon: Briefcase, show: canManagePeople },
       ],
     },
     {
@@ -101,8 +117,6 @@ export default function DashboardLayout() {
   ];
 
   const upcomingItems = [
-    { label: 'Attendance (GPS)', icon: MapPin },
-    { label: 'Leave Requests', icon: CalendarClock },
     { label: 'Reports', icon: FileBarChart2 },
   ];
 
@@ -256,50 +270,54 @@ export default function DashboardLayout() {
             </nav>
           </div>
 
-          <div ref={userMenuRef} className="relative">
-            <button
-              type="button"
-              aria-label="Open user menu"
-              aria-expanded={userMenuOpen}
-              onClick={() => setUserMenuOpen((prev) => !prev)}
-              className="flex min-h-[40px] items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
-            >
-              <Avatar name={user?.name} size="sm" />
-              <span className="hidden text-sm font-medium text-slate-700 sm:inline">
-                {user?.name}
-              </span>
-              <ChevronDown className="h-4 w-4 text-slate-400" />
-            </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
 
-            {userMenuOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 z-30 mt-1.5 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-sm"
+            <div ref={userMenuRef} className="relative">
+              <button
+                type="button"
+                aria-label="Open user menu"
+                aria-expanded={userMenuOpen}
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                className="flex min-h-[40px] items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
               >
-                <div className="border-b border-slate-100 px-3 py-2">
-                  <p className="truncate text-sm font-medium text-slate-900">{user?.name}</p>
-                  <p className="truncate text-xs text-slate-500">{user?.email}</p>
+                <Avatar name={user?.name} size="sm" />
+                <span className="hidden text-sm font-medium text-slate-700 sm:inline">
+                  {user?.name}
+                </span>
+                <ChevronDown className="h-4 w-4 text-slate-400" />
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 z-30 mt-1.5 w-52 rounded-md border border-slate-200 bg-white py-1 shadow-sm"
+                >
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-sm font-medium text-slate-900">{user?.name}</p>
+                    <p className="truncate text-xs text-slate-500">{user?.email}</p>
+                  </div>
+                  <Link
+                    to="/profile"
+                    role="menuitem"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex min-h-[38px] items-center gap-2 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <UserCog className="h-4 w-4 text-slate-400" />
+                    Profile
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="flex min-h-[38px] w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Logout
+                  </button>
                 </div>
-                <Link
-                  to="/profile"
-                  role="menuitem"
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex min-h-[38px] items-center gap-2 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
-                >
-                  <UserCog className="h-4 w-4 text-slate-400" />
-                  Profile
-                </Link>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleLogout}
-                  className="flex min-h-[38px] w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Logout
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </header>
 

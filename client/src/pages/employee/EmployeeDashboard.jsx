@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CalendarClock, FileText, MapPin } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/formatters';
@@ -80,28 +80,34 @@ export default function EmployeeDashboard() {
         </Card>
 
         <Card padding="p-0">
-          <CardHeader title="Self-service roadmap" subtitle="Rolling out next" />
+          <CardHeader title="HR operations" subtitle="Quick links" />
           <ul className="divide-y divide-slate-100 px-5 py-2 text-sm">
-            <li className="flex items-start gap-3 py-3">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="font-medium text-slate-800">GPS & face attendance</p>
-                <p className="text-xs text-slate-500">Check in from office or approved site.</p>
-              </div>
+            <li>
+              <Link to="/attendance" className="flex items-start gap-3 py-3 hover:text-blue-600">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <div>
+                  <p className="font-medium text-slate-800">Daily attendance</p>
+                  <p className="text-xs text-slate-500">Check in, check out and view work hours.</p>
+                </div>
+              </Link>
             </li>
-            <li className="flex items-start gap-3 py-3">
-              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="font-medium text-slate-800">Leave applications</p>
-                <p className="text-xs text-slate-500">Check balances and apply for time off.</p>
-              </div>
+            <li>
+              <Link to="/leaves" className="flex items-start gap-3 py-3 hover:text-blue-600">
+                <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <div>
+                  <p className="font-medium text-slate-800">Leave balances & requests</p>
+                  <p className="text-xs text-slate-500">Check balances and apply for time off.</p>
+                </div>
+              </Link>
             </li>
-            <li className="flex items-start gap-3 py-3">
-              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <div>
-                <p className="font-medium text-slate-800">Monthly payslips</p>
-                <p className="text-xs text-slate-500">Download verified PDF salary slips.</p>
-              </div>
+            <li>
+              <Link to="/payroll" className="flex items-start gap-3 py-3 hover:text-blue-600">
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <div>
+                  <p className="font-medium text-slate-800">Monthly payslips</p>
+                  <p className="text-xs text-slate-500">Download verified PDF salary slips.</p>
+                </div>
+              </Link>
             </li>
           </ul>
         </Card>

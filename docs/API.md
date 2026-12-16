@@ -57,17 +57,69 @@ Frontend aur backend dono is contract ko follow karein. Naya endpoint add karne 
 
 ---
 
-## Planned Endpoints (Phase 2 – Phase 5)
+## Phase 2 – Attendance, Leaves & Notifications
+
+### Attendance
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| POST | `/api/attendance/check-in` | authenticated (linked employee) | `{ location?, notes?, verificationMethod? }` | `{ attendance }` |
+| POST | `/api/attendance/check-out` | authenticated (linked employee) | `{ location?, notes? }` | `{ attendance }` |
+| GET | `/api/attendance` | authenticated (role-scoped) | Query: `?employeeId=&departmentId=&from=&to=&status=&page=&limit=` | `{ records, todayRecord, summary, total, page, totalPages }` |
+| PUT | `/api/attendance/:id/exception` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | `{ status?, exceptionNote?, workMinutes? }` | `{ attendance }` |
+
+### Leaves
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/leaves/balances` | authenticated (`?employeeId=` scoped) | Query: `?employeeId=&year=` | `{ year, balances }` |
+| GET | `/api/leaves` | authenticated (role-scoped) | Query: `?status=&leaveType=&employeeId=&departmentId=&page=&limit=` | `{ leaves, total, page, totalPages }` |
+| POST | `/api/leaves` | authenticated (linked employee) | `{ leaveType, fromDate, toDate, reason }` | `{ leave }` |
+| PUT | `/api/leaves/:id/approve` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | `{ action: "approve" \| "reject", rejectionReason? }` | `{ leave }` |
+| PUT | `/api/leaves/:id/cancel` | authenticated (owner only, pending only) | — | `{ leave }` |
+
+### Notifications
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/notifications` | authenticated (own only) | Query: `?unreadOnly=true&limit=20` | `{ notifications, unreadCount }` |
+| PUT | `/api/notifications/:id/read` | authenticated (owner only) | — | `{ notification }` |
+| PUT | `/api/notifications/read-all` | authenticated | — | `{ updatedCount }` |
+
+---
+
+## Phase 3 – Payroll & Recruitment
+
+### Payroll
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/payroll/structures` | `super_admin`, `hr_manager` | — | `{ structures }` |
+| PUT | `/api/payroll/structures/:employeeId` | `super_admin`, `hr_manager` | `{ basicPaise, hraPaise?, conveyancePaise?, specialAllowancePaise?, pfDeductionPaise?, professionalTaxPaise?, otherDeductionsPaise? }` | `{ structure }` |
+| POST | `/api/payroll/generate` | `super_admin`, `hr_manager` | `{ period: "YYYY-MM", employeeId? }` | `{ generatedCount, payrolls }` |
+| GET | `/api/payroll` | authenticated (scoped to self for non-HR) | Query: `?period=&status=&employeeId=` | `{ payrolls, summary }` |
+| GET | `/api/payroll/:id` | `super_admin`, `hr_manager`, owner employee | — | `{ payroll }` |
+| PUT | `/api/payroll/:id/status` | `super_admin`, `hr_manager` | `{ status: "processed" \| "paid" }` | `{ payroll }` |
+| GET | `/api/payroll/:id/payslip` | `super_admin`, `hr_manager`, owner employee | — | Binary `application/pdf` payslip |
+
+### Recruitment
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/jobs` | authenticated | Query: `?status=&departmentId=` | `{ jobs }` |
+| POST | `/api/jobs` | `super_admin`, `hr_manager` | `{ title, description, requiredSkills?, departmentId, location?, employmentType?, openings?, status? }` | `{ job }` |
+| PUT | `/api/jobs/:id` | `super_admin`, `hr_manager` | Partial job fields | `{ job }` |
+| DELETE | `/api/jobs/:id` | `super_admin`, `hr_manager` | — (closes job) | `{ job }` |
+| GET | `/api/recruitment/applications` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | Query: `?jobId=&stage=&search=` | `{ applications }` |
+| POST | `/api/recruitment/apply` | public / authenticated (`multipart/form-data`) | `jobId`, `candidateName`, `candidateEmail`, `phone?`, `coverNote?`, `resume` (PDF/DOC/DOCX <= 5MB) | `{ application }` |
+| PUT | `/api/recruitment/applications/:id/stage` | `super_admin`, `hr_manager` | `{ stage, notes? }` | `{ application }` |
+| GET | `/api/recruitment/applications/:id/resume` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | — | File download or Cloudinary redirect |
+
+---
+
+## Planned Endpoints (Phase 4 – Phase 5)
 
 | Phase | Method | Endpoint | Role | Purpose |
 |---|---|---|---|---|
-| P2 | POST | `/api/attendance/check-in` | authenticated | Record daily check-in |
-| P2 | POST | `/api/attendance/check-out` | authenticated | Record daily check-out |
-| P2 | GET | `/api/attendance` | authenticated (scoped) | Attendance history & report |
-| P2 | POST | `/api/leaves` | authenticated | Submit leave request |
-| P2 | PUT | `/api/leaves/:id/approve` | `super_admin`, `hr_manager`, `dept_manager` | Approve / reject leave |
-| P3 | POST | `/api/payroll/generate` | `super_admin`, `hr_manager` | Generate payroll (paise integers) |
-| P3 | GET | `/api/payroll/:id` | authenticated (ownership check) | View permitted payslip |
-| P3 | POST | `/api/recruitment/apply` | public / authenticated | Submit candidate application |
 | P5 | POST | `/api/ai/chat` | authenticated (own data only) | AI HR assistant |
 | P5 | POST | `/api/ai/resume-analyze` | `super_admin`, `hr_manager` | Analyze uploaded resume (advisory only) |

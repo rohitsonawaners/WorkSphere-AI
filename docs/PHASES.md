@@ -31,26 +31,26 @@ Branch: `feature/p1-*`
 | Admin dashboard (basic counts) | C | Done |
 **Done when:** 4 roles login kar ke apne-apne dashboard dekh sakte hain.
 
-## Phase 2 – HR Operations (Week 7-10)
+## Phase 2 – HR Operations (Week 7-10) ✅ implemented
 Branch: `feature/p2-*`
-| Task | Owner |
-|------|-------|
-| Attendance model + check-in/out APIs (unique employeeId+date) | B |
-| Leave types, apply, approve/reject, balances APIs | B |
-| Notifications service (in-app + Nodemailer) | A |
-| Attendance UI, calendar/history | D |
-| Leave apply/approve UI, balance cards | D |
-| Notification bell + dropdown | C |
+| Task | Owner | Status |
+|------|-------|--------|
+| Attendance model + check-in/out APIs (unique employeeId+date) | B | Done |
+| Leave types, apply, approve/reject, balances APIs | B | Done |
+| Notifications service (in-app + Nodemailer) | A | Done |
+| Attendance UI, calendar/history | D | Done |
+| Leave apply/approve UI, balance cards | D | Done |
+| Notification bell + dropdown | C | Done |
 
-## Phase 3 – Payroll & Recruitment (Week 11-14)
+## Phase 3 – Payroll & Recruitment (Week 11-14) ✅ implemented
 Branch: `feature/p3-*`
-| Task | Owner |
-|------|-------|
-| Salary structure, payroll run, calculation (paise integers) + unit tests | A |
-| Payslip PDF generation | A |
-| Jobs, applications, resume upload (Cloudinary), hiring stages APIs | B |
-| Payroll UI + payslip download | C |
-| Job postings, candidate pipeline (kanban) UI | D |
+| Task | Owner | Status |
+|------|-------|--------|
+| Salary structure, payroll run, calculation (paise integers) + unit tests | A | Done |
+| Payslip PDF generation | A | Done |
+| Jobs, applications, resume upload (Cloudinary), hiring stages APIs | B | Done |
+| Payroll UI + payslip download | C | Done |
+| Job postings, candidate pipeline (kanban) UI | D | Done |
 
 ## Phase 4 – Performance, Tasks & Reports (Week 15-18)
 Branch: `feature/p4-*`

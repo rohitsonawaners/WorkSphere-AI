@@ -221,22 +221,34 @@ export default function AdminDashboard() {
           </Card>
 
           <Card>
-            <h3 className="text-sm font-medium text-slate-900">Planned rollouts</h3>
+            <h3 className="text-sm font-medium text-slate-900">HR operations & roadmap</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Upcoming modules scheduled for the next phases:
+              Active Phase 2 modules and upcoming rollouts:
             </p>
             <ul className="mt-3 divide-y divide-slate-100 text-xs text-slate-600">
               <li className="flex items-center justify-between py-2">
-                <span>GPS & face-recognition attendance</span>
-                <Badge tone="neutral" showDot={false}>Phase 2</Badge>
+                <Link to="/attendance" className="font-medium text-blue-600 hover:underline">
+                  Attendance & exceptions
+                </Link>
+                <Badge tone="success" showDot={false}>Active</Badge>
               </li>
               <li className="flex items-center justify-between py-2">
-                <span>Leave requests & balances</span>
-                <Badge tone="neutral" showDot={false}>Phase 2</Badge>
+                <Link to="/leaves" className="font-medium text-blue-600 hover:underline">
+                  Leave requests & balances
+                </Link>
+                <Badge tone="success" showDot={false}>Active</Badge>
               </li>
               <li className="flex items-center justify-between py-2">
-                <span>Monthly payroll & PDF payslips</span>
-                <Badge tone="neutral" showDot={false}>Phase 3</Badge>
+                <Link to="/payroll" className="font-medium text-blue-600 hover:underline">
+                  Payroll & PDF payslips
+                </Link>
+                <Badge tone="success" showDot={false}>Active</Badge>
+              </li>
+              <li className="flex items-center justify-between py-2">
+                <Link to="/recruitment" className="font-medium text-blue-600 hover:underline">
+                  Recruitment & candidate pipeline
+                </Link>
+                <Badge tone="success" showDot={false}>Active</Badge>
               </li>
             </ul>
           </Card>
