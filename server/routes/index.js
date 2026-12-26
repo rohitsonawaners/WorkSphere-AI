@@ -13,5 +13,8 @@ router.use('/notifications', require('./notification.routes'));
 router.use('/payroll', require('./payroll.routes'));
 router.use('/jobs', require('./job.routes'));
 router.use('/recruitment', require('./recruitment.routes'));
+router.use('/performances', require('./performance.routes'));
+router.use('/tasks', require('./task.routes'));
+router.use('/ai', require('./ai.routes'));
 
 module.exports = router;

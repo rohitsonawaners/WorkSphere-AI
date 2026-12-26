@@ -9,6 +9,8 @@
     "dev:client": "npm --prefix client run dev",
     "seed": "npm --prefix server run seed",
     "test": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test:all": "npm test && npm run test:client",
     "build": "npm --prefix client run build",
     "install:all": "npm --prefix server install && npm --prefix client install"
   }

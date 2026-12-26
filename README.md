@@ -28,20 +28,25 @@ worksphere-ai/
 │       ├── App.jsx
 │       └── main.jsx
 ├── docs/
-│   ├── API.md                  # REST API contract (Phase 1 implemented + Phase 2-5 planned)
-│   └── PHASES.md               # 6-Phase team roadmap & ownership
+│   ├── API.md                  # REST API contract (Phases 1-5)
+│   ├── DEPLOYMENT.md           # MongoDB Atlas, Render/Railway, Vercel/Netlify guide
+│   ├── MCA_REPORT.md           # Complete MCA project report documentation
+│   ├── PHASES.md               # 6-Phase team roadmap & completion status
+│   ├── PPT_OUTLINE.md          # 12-slide presentation deck outline
+│   └── SECURITY_REVIEW.md      # Phase 6 security & IDOR audit summary
+├── render.yaml                 # Render backend deployment blueprint
 ├── scripts/
 │   └── dev.js                  # Runs backend & frontend concurrently
 ├── server/                     # Node.js + Express + MongoDB backend
 │   ├── config/                 # db.js, ai.js
-│   ├── controllers/            # auth, user, department, employee, report
-│   ├── middleware/             # authenticate, authorize, validate, rateLimiters, errorHandler
-│   ├── models/                 # User, Employee, Department, AuditLog
+│   ├── controllers/            # auth, user, department, employee, attendance, leave, payroll, recruitment, performance, task, report, ai
+│   ├── middleware/             # authenticate, authorize, validate, rateLimiters, uploadResume, errorHandler
+│   ├── models/                 # User, Employee, Department, Attendance, Leave, Notification, SalaryStructure, Payroll, Job, Application, Performance, Task, Conversation, AuditLog
 │   ├── routes/                 # Modular Express routers mounted under /api
-│   ├── services/               # auditService (Phase 2+: payroll, notification, ai)
-│   ├── tests/                  # Node test runner + Supertest API & validator tests
-│   ├── uploads/                # Temporary local uploads
-│   ├── utils/                  # asyncHandler, escapeRegex, seed, validators
+│   ├── services/               # auditService, emailService, notificationService, payrollService, storageService, aiService
+│   ├── tests/                  # Node test runner + Supertest API, RBAC & Phase 6 security tests
+│   ├── uploads/                # Local fallback resume storage
+│   ├── utils/                  # asyncHandler, escapeRegex, scopeHelper, seed, validators
 │   ├── .env.example
 │   ├── app.js
 │   └── server.js
@@ -68,7 +73,9 @@ worksphere-ai/
    - Backend API: `http://localhost:5000/api/health`
 
 ## Other Useful Commands
-- `npm test` — Run backend unit & Supertest API tests
+- `npm test` — Run backend unit, Supertest API, RBAC & Phase 6 security tests
+- `npm run test:client` — Run Vitest + React Testing Library UI & route guard tests
+- `npm run test:all` — Run both backend and frontend test suites
 - `npm run build` — Build frontend production bundle (`client/dist`)
 - `npm run dev:server` / `npm run dev:client` — Run backend or frontend individually
 

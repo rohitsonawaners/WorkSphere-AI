@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   Briefcase,
   Building2,
   CalendarCheck,
+  CheckSquare,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -13,12 +15,14 @@ import {
   LogOut,
   Menu,
   Shield,
+  Sparkles,
   UserCog,
   Users,
   X,
 } from 'lucide-react';
 import { formatRoleLabel, getRoleHomePath, useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
+import AiChatDrawer from '../components/AiChatDrawer';
 import NotificationBell from '../components/NotificationBell';
 import logoImg from '../assets/worksphere-logo.jpg';
 
@@ -28,9 +32,13 @@ function getBreadcrumbs(pathname) {
     '/hr': ['Overview', 'HR Dashboard'],
     '/manager': ['Overview', 'Team Dashboard'],
     '/employee': ['Overview', 'My Workspace'],
+    '/reports': ['Overview', 'Reports'],
+    '/assistant': ['Overview', 'AI HR Assistant'],
     '/attendance': ['Operations', 'Attendance'],
     '/leaves': ['Operations', 'Leave'],
     '/payroll': ['Operations', 'Payroll'],
+    '/tasks': ['Operations', 'Tasks'],
+    '/performance': ['Operations', 'Performance'],
     '/employees': ['People', 'Employees'],
     '/departments': ['People', 'Departments'],
     '/recruitment': ['People', 'Recruitment'],
@@ -89,7 +97,11 @@ export default function DashboardLayout() {
   const navGroups = [
     {
       heading: 'Overview',
-      items: [{ to: homePath, label: 'Dashboard', icon: LayoutDashboard, end: true, show: true }],
+      items: [
+        { to: homePath, label: 'Dashboard', icon: LayoutDashboard, end: true, show: true },
+        { to: '/reports', label: 'Reports', icon: FileBarChart2, show: canManagePeople },
+        { to: '/assistant', label: 'AI Assistant', icon: Sparkles, show: true },
+      ],
     },
     {
       heading: 'Operations',
@@ -97,6 +109,8 @@ export default function DashboardLayout() {
         { to: '/attendance', label: 'Attendance', icon: Clock, show: true },
         { to: '/leaves', label: 'Leave', icon: CalendarCheck, show: true },
         { to: '/payroll', label: 'Payroll', icon: IndianRupee, show: true },
+        { to: '/tasks', label: 'Tasks', icon: CheckSquare, show: true },
+        { to: '/performance', label: 'Performance', icon: Award, show: true },
       ],
     },
     {
@@ -114,10 +128,6 @@ export default function DashboardLayout() {
         { to: '/profile', label: 'Profile', icon: UserCog, show: true },
       ],
     },
-  ];
-
-  const upcomingItems = [
-    { label: 'Reports', icon: FileBarChart2 },
   ];
 
   const sidebarContent = (
@@ -178,31 +188,6 @@ export default function DashboardLayout() {
             </div>
           );
         })}
-
-        <div>
-          <p className="mb-1.5 px-2.5 text-[11px] font-medium text-slate-400">
-            Upcoming modules
-          </p>
-          <div className="space-y-0.5">
-            {upcomingItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="flex min-h-[36px] items-center justify-between rounded-md px-3 py-1.5 text-[13px] text-slate-400"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-                    Soon
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
       </nav>
 
       <div className="border-t border-slate-200 p-3">
@@ -271,6 +256,7 @@ export default function DashboardLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <AiChatDrawer />
             <NotificationBell />
 
             <div ref={userMenuRef} className="relative">

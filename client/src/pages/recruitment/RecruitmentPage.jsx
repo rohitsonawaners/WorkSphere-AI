@@ -5,11 +5,13 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   UserPlus,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { aiService } from '../../services/aiService';
 import { recruitmentService } from '../../services/recruitmentService';
 import { departmentService } from '../../services/departmentService';
 import {
@@ -89,6 +91,13 @@ export default function RecruitmentPage() {
   const [applyErr, setApplyErr] = useState('');
   const [applyFieldErrs, setApplyFieldErrs] = useState({});
   const [applying, setApplying] = useState(false);
+
+  // AI Resume Analysis Modal
+  const [analyzeTarget, setAnalyzeTarget] = useState(null);
+  const [pastedResumeText, setPastedResumeText] = useState('');
+  const [analysisResult, setAnalysisResult] = useState(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analyzeErr, setAnalyzeErr] = useState('');
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -271,6 +280,32 @@ export default function RecruitmentPage() {
       await recruitmentService.downloadResume(app._id, app.resumeOriginalName || `${app.candidateName}-resume.pdf`);
     } catch (err) {
       setError(extractErrorMessage(err, 'Could not download resume.'));
+    }
+  };
+
+  const openAnalyzeModal = (app) => {
+    setAnalyzeTarget(app);
+    setPastedResumeText('');
+    setAnalysisResult(null);
+    setAnalyzeErr('');
+  };
+
+  const runResumeAnalysis = async () => {
+    if (!analyzeTarget) return;
+    setAnalyzing(true);
+    setAnalyzeErr('');
+    try {
+      const res = await aiService.analyzeResume({
+        applicationId: analyzeTarget._id,
+        resumeText: pastedResumeText,
+      });
+      setAnalysisResult(res.analysis);
+      showToast('Resume screening analysis ready.');
+      await loadData();
+    } catch (err) {
+      setAnalyzeErr(extractErrorMessage(err, 'Could not analyze resume.'));
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -502,16 +537,28 @@ export default function RecruitmentPage() {
 
                           <div className="flex items-center justify-between text-[11px] text-slate-500">
                             <span>{formatDate(app.createdAt)}</span>
-                            {(app.resumeUrl || app.resumeFileKey) && (
-                              <button
-                                type="button"
-                                onClick={() => handleDownloadResume(app)}
-                                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
-                              >
-                                <FileDown className="h-3 w-3" />
-                                Resume
-                              </button>
-                            )}
+                            <div className="flex items-center gap-2">
+                              {(app.resumeUrl || app.resumeFileKey) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadResume(app)}
+                                  className="inline-flex items-center gap-1 font-medium text-blue-600 hover:underline"
+                                >
+                                  <FileDown className="h-3 w-3" />
+                                  Resume
+                                </button>
+                              )}
+                              {canManage && (
+                                <button
+                                  type="button"
+                                  onClick={() => openAnalyzeModal(app)}
+                                  className="inline-flex items-center gap-1 font-medium text-slate-700 hover:text-blue-600"
+                                >
+                                  <Sparkles className="h-3 w-3 text-blue-600" />
+                                  Match
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           {canManage && (
@@ -769,6 +816,99 @@ export default function RecruitmentPage() {
         }
         confirmLabel="Close job"
       />
+
+      {/* AI Resume Match Modal */}
+      <Modal
+        open={Boolean(analyzeTarget)}
+        onClose={() => setAnalyzeTarget(null)}
+        title={`Resume screening · ${analyzeTarget?.candidateName || ''}`}
+        subtitle={`Role: ${analyzeTarget?.jobId?.title || 'Position'} (Advisory only)`}
+        maxWidth="max-w-lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setAnalyzeTarget(null)} disabled={analyzing}>
+              Close
+            </Button>
+            <Button icon={Sparkles} loading={analyzing} onClick={runResumeAnalysis}>
+              {analyzing ? 'Analyzing...' : 'Run AI match'}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {analyzeErr && <Alert>{analyzeErr}</Alert>}
+
+          <div className="rounded-md border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs text-blue-900">
+            Responsible AI: Analysis shows skill evidence and rationale only. HR staff make all hiring decisions.
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="paste-resume" className="block text-[13px] font-medium text-slate-700">
+              Resume text (optional override)
+            </label>
+            <textarea
+              id="paste-resume"
+              rows={3}
+              value={pastedResumeText}
+              onChange={(e) => setPastedResumeText(e.target.value)}
+              placeholder="Paste resume highlights if the uploaded PDF is scanned or compressed"
+              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+
+          {analysisResult ? (
+            <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3.5 text-xs">
+              <div>
+                <p className="font-semibold text-slate-900">Rationale</p>
+                <p className="mt-1 text-slate-700">{analysisResult.rationale}</p>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="font-medium text-slate-700">Matched skills</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {(analysisResult.matchedSkills || []).length === 0 ? (
+                      <span className="text-slate-400">None detected</span>
+                    ) : (
+                      analysisResult.matchedSkills.map((sk) => (
+                        <Badge key={sk} tone="success">{sk}</Badge>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium text-slate-700">Missing required skills</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {(analysisResult.missingSkills || []).length === 0 ? (
+                      <span className="text-slate-400">None</span>
+                    ) : (
+                      analysisResult.missingSkills.map((sk) => (
+                        <Badge key={sk} tone="warning">{sk}</Badge>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {analysisResult.evidence?.length > 0 && (
+                <div>
+                  <p className="font-medium text-slate-700">Evidence</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-slate-600">
+                    {analysisResult.evidence.map((ev, i) => (
+                      <li key={i}>{ev}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ) : analyzeTarget?.matchSummary ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+              <p className="font-medium text-slate-900">Saved summary</p>
+              <p className="mt-1">{analyzeTarget.matchSummary}</p>
+            </div>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -117,9 +117,49 @@ Frontend aur backend dono is contract ko follow karein. Naya endpoint add karne 
 
 ---
 
-## Planned Endpoints (Phase 4 – Phase 5)
+## Phase 4 – Performance, Tasks & Reports
 
-| Phase | Method | Endpoint | Role | Purpose |
+### Performance
+
+| Method | Endpoint | Role | Request | Response |
 |---|---|---|---|---|
-| P5 | POST | `/api/ai/chat` | authenticated (own data only) | AI HR assistant |
-| P5 | POST | `/api/ai/resume-analyze` | `super_admin`, `hr_manager` | Analyze uploaded resume (advisory only) |
+| GET | `/api/performances` | authenticated (role-scoped) | Query: `?employeeId=&reviewPeriod=&status=` | `{ performances }` |
+| POST | `/api/performances` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | `{ employeeId, reviewPeriod, goals?, rating?, feedback?, status? }` | `{ performance }` |
+| PUT | `/api/performances/:id` | manager/HR/admin or owner (goals/selfSummary only) | Partial performance fields | `{ performance }` |
+| DELETE | `/api/performances/:id` | `super_admin`, `hr_manager` | — | `{ message }` |
+
+### Tasks
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/tasks` | authenticated (role-scoped) | Query: `?status=&priority=&assignedTo=&search=` | `{ tasks }` |
+| POST | `/api/tasks` | `super_admin`, `hr_manager`, `dept_manager` (own dept) | `{ title, assignedTo, deadline, priority?, description? }` | `{ task }` |
+| PUT | `/api/tasks/:id` | manager/HR/admin or assignee (status/progress only) | Partial task fields | `{ task }` |
+| DELETE | `/api/tasks/:id` | `super_admin`, `hr_manager`, `dept_manager` (creator) | — | `{ message }` |
+
+### Reports & Exports
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/reports/overview` | authenticated (role-scoped) | — | `{ stats, departmentBreakdown, recentEmployees }` |
+| GET | `/api/reports/analytics` | `super_admin`, `hr_manager`, `dept_manager` | — | `{ attendanceSummary, leaveByType, payrollTrend, taskSummary, performanceSummary, recruitmentFunnel }` |
+| GET | `/api/reports/export` | `super_admin`, `hr_manager`, `dept_manager` (no payroll) | Query: `?type=employees\|attendance\|leaves\|payroll` | Downloadable `text/csv` |
+
+---
+
+## Phase 5 – AI Assistance (Human-in-the-Loop)
+
+| Method | Endpoint | Role | Request | Response |
+|---|---|---|---|---|
+| GET | `/api/ai/conversations` | authenticated (own history only) | — | `{ messages }` |
+| DELETE | `/api/ai/conversations` | authenticated (own history only) | — | `{ message }` |
+| POST | `/api/ai/chat` | authenticated (rate-limited, own data only) | `{ message }` | `{ reply, sources, disclaimer, mode }` |
+| POST | `/api/ai/resume-analyze` | `super_admin`, `hr_manager` (rate-limited) | `{ applicationId, resumeText? }` | `{ analysis: { extractedSkills, matchedSkills, missingSkills, evidence, rationale, advisoryNote }, application, mode }` |
+| POST | `/api/ai/report-summary` | `super_admin`, `hr_manager`, `dept_manager` (rate-limited) | `{ focus? }` | `{ title, summary, highlights, disclaimer, mode }` |
+| POST | `/api/ai/feedback-draft` | `super_admin`, `hr_manager`, `dept_manager` (rate-limited) | `{ performanceId, tone? }` | `{ draftFeedback, strengthPoints, growthAreas, groundedFacts, disclaimer, mode }` |
+
+### Responsible AI Rules
+- `AI_API_KEY` stays strictly server-side (`server/config/ai.js`).
+- Chatbot retrieves only the signed-in user's own authorized HR records.
+- Resume screening is advisory only (shows evidence & rationale; never rejects candidates).
+- Report summaries and performance feedback drafts require human review before saving/exporting.

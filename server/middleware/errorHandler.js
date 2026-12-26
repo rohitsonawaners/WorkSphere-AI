@@ -20,11 +20,19 @@ exports.errorHandler = (err, req, res, next) => {
     return res.status(400).json({ message: 'Validation failed', errors });
   }
 
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Invalid JSON payload' });
+  }
+
   if (err.name === 'CastError') {
     return res.status(400).json({ message: `Invalid ${err.path || 'identifier'}` });
   }
 
-  return res.status(err.status || 500).json({
-    message: err.message || 'Server error',
-  });
+  const status = err.status || 500;
+  const message =
+    status >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Server error'
+      : err.message || 'Server error';
+
+  return res.status(status).json({ message });
 };

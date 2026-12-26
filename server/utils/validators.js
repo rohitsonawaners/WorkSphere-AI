@@ -181,6 +181,78 @@ const updateStageSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+const GOAL_STATUSES = ['not_started', 'in_progress', 'completed'];
+const REVIEW_STATUSES = ['draft', 'submitted', 'completed'];
+const TASK_PRIORITIES = ['low', 'medium', 'high'];
+const TASK_STATUSES = ['todo', 'in_progress', 'review', 'completed'];
+
+const goalItemSchema = z.object({
+  title: z.string().trim().min(2, 'Goal title is required').max(150),
+  description: z.string().trim().max(400).optional().default(''),
+  targetDate: z.coerce.date().nullable().optional(),
+  status: z.enum(GOAL_STATUSES).optional().default('not_started'),
+});
+
+const createPerformanceSchema = z.object({
+  employeeId: objectIdSchema,
+  reviewPeriod: z.string().trim().min(2, 'Review period is required').max(40),
+  goals: z.array(goalItemSchema).optional().default([]),
+  rating: z.number().min(1).max(5).nullable().optional(),
+  feedback: z.string().trim().max(1500).optional().default(''),
+  selfSummary: z.string().trim().max(1500).optional().default(''),
+  status: z.enum(REVIEW_STATUSES).optional().default('draft'),
+});
+
+const updatePerformanceSchema = z.object({
+  reviewPeriod: z.string().trim().min(2).max(40).optional(),
+  goals: z.array(goalItemSchema).optional(),
+  rating: z.number().min(1).max(5).nullable().optional(),
+  feedback: z.string().trim().max(1500).optional(),
+  selfSummary: z.string().trim().max(1500).optional(),
+  status: z.enum(REVIEW_STATUSES).optional(),
+});
+
+const createTaskSchema = z.object({
+  title: z.string().trim().min(2, 'Task title is required').max(160),
+  description: z.string().trim().max(1000).optional().default(''),
+  assignedTo: objectIdSchema,
+  deadline: z.coerce.date(),
+  priority: z.enum(TASK_PRIORITIES).optional().default('medium'),
+  status: z.enum(TASK_STATUSES).optional().default('todo'),
+  progress: z.number().int().min(0).max(100).optional().default(0),
+});
+
+const updateTaskSchema = z.object({
+  title: z.string().trim().min(2).max(160).optional(),
+  description: z.string().trim().max(1000).optional(),
+  assignedTo: objectIdSchema.optional(),
+  deadline: z.coerce.date().optional(),
+  priority: z.enum(TASK_PRIORITIES).optional(),
+  status: z.enum(TASK_STATUSES).optional(),
+  progress: z.number().int().min(0).max(100).optional(),
+});
+
+const aiChatSchema = z.object({
+  message: z.string().trim().min(2, 'Please enter a question').max(600),
+});
+
+const aiResumeAnalyzeSchema = z.object({
+  applicationId: objectIdSchema,
+  resumeText: z.string().trim().max(15000).optional().default(''),
+});
+
+const aiReportSummarySchema = z.object({
+  focus: z
+    .enum(['overview', 'attendance', 'leaves', 'payroll', 'tasks'])
+    .optional()
+    .default('overview'),
+});
+
+const aiFeedbackDraftSchema = z.object({
+  performanceId: objectIdSchema,
+  tone: z.enum(['constructive', 'balanced', 'appreciative']).optional().default('balanced'),
+});
+
 module.exports = {
   ROLES,
   EMPLOYEE_STATUSES,
@@ -190,6 +262,10 @@ module.exports = {
   APPLICATION_STAGES,
   JOB_STATUSES,
   EMPLOYMENT_TYPES,
+  GOAL_STATUSES,
+  REVIEW_STATUSES,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -212,4 +288,12 @@ module.exports = {
   updateJobSchema,
   applyJobSchema,
   updateStageSchema,
+  createPerformanceSchema,
+  updatePerformanceSchema,
+  createTaskSchema,
+  updateTaskSchema,
+  aiChatSchema,
+  aiResumeAnalyzeSchema,
+  aiReportSummarySchema,
+  aiFeedbackDraftSchema,
 };

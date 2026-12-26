@@ -16,6 +16,10 @@ import AttendancePage from './pages/attendance/AttendancePage';
 import LeavesPage from './pages/leaves/LeavesPage';
 import PayrollPage from './pages/payroll/PayrollPage';
 import RecruitmentPage from './pages/recruitment/RecruitmentPage';
+import PerformancePage from './pages/performance/PerformancePage';
+import TasksPage from './pages/tasks/TasksPage';
+import ReportsPage from './pages/reports/ReportsPage';
+import AssistantPage from './pages/ai/AssistantPage';
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -59,11 +63,15 @@ export default function App() {
               <Route element={<ProtectedRoute roles={['super_admin', 'hr_manager', 'dept_manager']} />}>
                 <Route path="/employees" element={<EmployeesPage />} />
                 <Route path="/recruitment" element={<RecruitmentPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
               </Route>
 
               <Route path="/attendance" element={<AttendancePage />} />
               <Route path="/leaves" element={<LeavesPage />} />
               <Route path="/payroll" element={<PayrollPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/performance" element={<PerformancePage />} />
+              <Route path="/assistant" element={<AssistantPage />} />
               <Route path="/departments" element={<DepartmentsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>

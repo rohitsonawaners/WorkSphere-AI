@@ -52,36 +52,36 @@ Branch: `feature/p3-*`
 | Payroll UI + payslip download | C | Done |
 | Job postings, candidate pipeline (kanban) UI | D | Done |
 
-## Phase 4 – Performance, Tasks & Reports (Week 15-18)
+## Phase 4 – Performance, Tasks & Reports (Week 15-18) ✅ implemented
 Branch: `feature/p4-*`
-| Task | Owner |
-|------|-------|
-| Performance goals/reviews APIs | B |
-| Task management APIs | B |
-| Reports/analytics aggregation APIs (`/api/reports/overview`) | A |
-| Performance + Task UI | D |
-| Dashboards with Recharts, report export | C |
+| Task | Owner | Status |
+|------|-------|--------|
+| Performance goals/reviews APIs | B | Done |
+| Task management APIs | B | Done |
+| Reports/analytics aggregation APIs (`/api/reports/overview`) | A | Done |
+| Performance + Task UI | D | Done |
+| Dashboards with Recharts, report export | C | Done |
 
-## Phase 5 – AI Features (Week 19-22)
+## Phase 5 – AI Features (Week 19-22) ✅ implemented
 Branch: `feature/p5-*`
-| Task | Owner |
-|------|-------|
-| aiService (backend-only key, minimized permission-checked context, output validation) | A |
-| HR chatbot API (own data only) + conversations collection | D |
-| Resume analysis API (evidence + rationale, human decision) | B |
-| Chat widget UI, resume match UI | D |
-| AI report summary + performance feedback draft UI (review before export) | C |
+| Task | Owner | Status |
+|------|-------|--------|
+| aiService (backend-only key, minimized permission-checked context, output validation) | A | Done |
+| HR chatbot API (own data only) + conversations collection | D | Done |
+| Resume analysis API (evidence + rationale, human decision) | B | Done |
+| Chat widget UI, resume match UI | D | Done |
+| AI report summary + performance feedback draft UI (review before export) | C | Done |
 **Rule:** AI kabhi candidate reject / promotion decide nahi karega.
 
-## Phase 6 – Testing, Security, Deploy, Report (Week 23-26)
+## Phase 6 – Testing, Security, Deploy, Report (Week 23-26) ✅ implemented
 Branch: `release/*`
-| Task | Owner |
-|------|-------|
-| Jest/Supertest API tests, IDOR & permission tests | A, B |
-| React Testing Library + E2E | C, D |
-| Security review (rate limit, upload validation, CORS) | A |
-| Deploy: Render/Railway, Netlify/Vercel, Atlas | A |
-| Screenshots, MCA report, PPT | **all** |
+| Task | Owner | Status |
+|------|-------|--------|
+| Supertest API tests, IDOR & permission tests (`phase6.security.test.js`) | A, B | Done |
+| React Testing Library + UI route guard tests (`Phase6.ui.test.jsx`) | C, D | Done |
+| Security review (rate limit, magic-byte upload validation, CORS, proxy trust) | A | Done |
+| Deploy configs: Render (`render.yaml`), Vercel (`vercel.json`), Netlify (`_redirects`), Atlas (`docs/DEPLOYMENT.md`) | A | Done |
+| Security review, MCA report (`docs/MCA_REPORT.md`), PPT outline (`docs/PPT_OUTLINE.md`) | **all** | Done |
 
 ---
 ## Dependencies (kaun kiska wait karega)
